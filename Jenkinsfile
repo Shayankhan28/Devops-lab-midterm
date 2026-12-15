@@ -13,6 +13,7 @@ pipeline {
         stage('Environment & Dependencies') {
             steps {
                 sh '''
+                    export PATH="$HOME/.local/bin:$PATH"
                     pwd
                     ls -la
                     python3 --version
@@ -24,11 +25,12 @@ pipeline {
         stage('Run Tests') {
             steps {
                 sh '''
+                    export PATH="$HOME/.local/bin:$PATH"
                     if [ -f requirements.txt ]; then
                         python3 -m pip install --break-system-packages -r requirements.txt
                     fi
                     if ls test_*.py *_test.py 1>/dev/null 2>&1 || [ -d tests ]; then
-                        pytest -v
+                        python3 -m pytest -v
                     else
                         echo "No test files found yet - pipeline stage verified."
                     fi
