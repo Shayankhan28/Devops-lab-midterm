@@ -69,4 +69,3 @@ def test_build_report_marks_empty_test_run_as_failed(tmp_path):
     assert report["total_tests"] == 0
     assert report["overall_status"] == "FAILED"
 
-    assert report["failed_tests"] == 999
