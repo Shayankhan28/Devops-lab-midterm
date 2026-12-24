@@ -6,6 +6,7 @@ pipeline {
         REPORT_TOKEN = 'fa23-bse-052-report-secret'
         JUNIT_XML    = 'junit-report.xml'
         JSON_REPORT  = 'test-report.json'
+        PYTHON_EXE   = 'D:\\7th Semester\\Devops\\Lab\\Lab Mid\\Lab-mid-term\\venv\\Scripts\\python.exe'
     }
 
     stages {
@@ -22,7 +23,7 @@ pipeline {
                     echo Build Number: %BUILD_NUMBER%
                     echo Agent Name: %NODE_NAME%
                     cd
-                    python --version
+                    "%PYTHON_EXE%" --version
                     git --version
                 '''
             }
@@ -32,7 +33,7 @@ pipeline {
             steps {
                 bat '''
                     if exist requirements.txt (
-                        python -m pip install -r requirements.txt
+                        "%PYTHON_EXE%" -m pip install -r requirements.txt
                     )
                 '''
             }
@@ -41,7 +42,7 @@ pipeline {
         stage('Test') {
             steps {
                 bat '''
-                    python -m pytest -v --junitxml="%JUNIT_XML%"
+                    "%PYTHON_EXE%" -m pytest -v --junitxml="%JUNIT_XML%"
                 '''
             }
         }
@@ -53,7 +54,7 @@ pipeline {
                     set GITHUB_REF_NAME=main
                     set GITHUB_SHA=%GIT_COMMIT%
                     set GITHUB_RUN_ID=%BUILD_NUMBER%
-                    python -c "import json, os, sys; from pathlib import Path; sys.path.insert(0, os.getcwd()); from scripts.generate_report import build_report; xml_path = Path(os.environ['JUNIT_XML']); assert xml_path.exists(), f'{xml_path} not found'; report = build_report(xml_path); Path(os.environ['JSON_REPORT']).write_text(json.dumps(report, indent=2), encoding='utf-8'); print(f'Generated {os.environ[\"JSON_REPORT\"]}: {report[\"overall_status\"]} ({report[\"passed_tests\"]} passed, {report[\"failed_tests\"]} failed)')"
+                    "%PYTHON_EXE%" -c "import json, os, sys; from pathlib import Path; sys.path.insert(0, os.getcwd()); from scripts.generate_report import build_report; xml_path = Path(os.environ['JUNIT_XML']); assert xml_path.exists(), f'{xml_path} not found'; report = build_report(xml_path); Path(os.environ['JSON_REPORT']).write_text(json.dumps(report, indent=2), encoding='utf-8'); print(f'Generated {os.environ[\"JSON_REPORT\"]}: {report[\"overall_status\"]} ({report[\"passed_tests\"]} passed, {report[\"failed_tests\"]} failed)')"
                 '''
             }
         }
