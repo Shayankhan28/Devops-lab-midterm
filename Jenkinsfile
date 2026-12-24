@@ -7,7 +7,7 @@ pipeline {
         JUNIT_XML    = 'junit-report.xml'
         JSON_REPORT  = 'test-report.json'
         PYTHON_EXE   = 'D:\\7th Semester\\Devops\\Lab\\Lab Mid\\Lab-mid-term\\venv\\Scripts\\python.exe'
-        DOCKER_EXE   = 'C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe'
+        DOCKER_EXE   =DOCKER_EXE   = 'C:\\Users\\mshay\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
         DOCKER_IMAGE = 'mshayankhan/assignment-portal'
     }
 
