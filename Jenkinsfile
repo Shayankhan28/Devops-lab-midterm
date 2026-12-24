@@ -7,8 +7,7 @@ pipeline {
         JUNIT_XML    = 'junit-report.xml'
         JSON_REPORT  = 'test-report.json'
         PYTHON_EXE   = 'D:\\7th Semester\\Devops\\Lab\\Lab Mid\\Lab-mid-term\\venv\\Scripts\\python.exe'
-        // CHANGE THIS to the path shown by: where docker
-        DOCKER_EXE   = 'C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe'
+       DOCKER_EXE   = 'C:\\Users\\mshay\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
         DOCKER_IMAGE = 'mshayankhan/assignment-portal'
     }
 
@@ -28,7 +27,6 @@ pipeline {
                     cd
                     "%PYTHON_EXE%" --version
                     git --version
-                    "%DOCKER_EXE%" version
                 '''
             }
         }
@@ -84,10 +82,10 @@ pipeline {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
                     bat '''
                         set SHORT_SHA=%GIT_COMMIT:~0,7%
-                        echo %DOCKER_PASS%|"%DOCKER_EXE%" login -u %DOCKER_USER% --password-stdin || exit /b 1
-                        "%DOCKER_EXE%" build -t %DOCKER_IMAGE%:%SHORT_SHA% -t %DOCKER_IMAGE%:latest . || exit /b 1
-                        "%DOCKER_EXE%" push %DOCKER_IMAGE%:%SHORT_SHA% || exit /b 1
-                        "%DOCKER_EXE%" push %DOCKER_IMAGE%:latest || exit /b 1
+                        echo %DOCKER_PASS% | "%DOCKER_EXE%" login -u %DOCKER_USER% --password-stdin
+                        "%DOCKER_EXE%" build -t %DOCKER_IMAGE%:%SHORT_SHA% -t %DOCKER_IMAGE%:latest .
+                        "%DOCKER_EXE%" push %DOCKER_IMAGE%:%SHORT_SHA%
+                        "%DOCKER_EXE%" push %DOCKER_IMAGE%:latest
                         "%DOCKER_EXE%" logout
                     '''
                 }
@@ -97,8 +95,8 @@ pipeline {
         stage('Deploy & Health Check') {
             steps {
                 bat '''
-                    "%DOCKER_EXE%" compose up -d --build || exit /b 1
-                    curl.exe -fsS --retry 12 --retry-delay 5 --retry-all-errors http://127.0.0.1:8000/
+                    "%DOCKER_EXE%" compose up -d --build
+                    "%PYTHON_EXE%" -c "import time, urllib.request, sys; url='http://127.0.0.1:8000/'; exec('for i in range(12):\n try:\n  r=urllib.request.urlopen(url, timeout=3)\n  print(\"Healthy HTTP\", r.status)\n  sys.exit(0)\n except Exception as e:\n  print(\"Waiting...\", i+1, e)\n  time.sleep(5)\nsys.exit(1)')"
                 '''
             }
         }
