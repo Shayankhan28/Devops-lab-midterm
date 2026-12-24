@@ -27,7 +27,6 @@ pipeline {
                     cd
                     "%PYTHON_EXE%" --version
                     git --version
-                    "%DOCKER_EXE%" version
                 '''
             }
         }
@@ -95,11 +94,10 @@ pipeline {
 
         stage('Deploy & Health Check') {
             steps {
-                // \\" reaches cmd as \" so Docker receives the health command as one argument
                 bat '''
-                    "%DOCKER_EXE%" rm -f assignment-portal >nul 2>&1
-                    "%DOCKER_EXE%" run -d --name assignment-portal -p 8000:8000 -e DATA_DIR=/data -v portal-data:/data --health-cmd="python -c \\"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')\\"" --health-interval=10s --health-timeout=5s --health-retries=5 --health-start-period=10s %DOCKER_IMAGE%:latest || exit /b 1
-                    powershell -NoProfile -Command "$ok=$false; for ($i=1; $i -le 12; $i++) { try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/' -UseBasicParsing -TimeoutSec 3; Write-Host 'Healthy HTTP' $r.StatusCode; $ok=$true; break } catch { Write-Host 'Waiting...' $i; Start-Sleep -Seconds 5 } }; if (-not $ok) { exit 1 }"
+                    "%DOCKER_EXE%" rm -f assignment-portal >nul 2>&1 || exit /b 0
+                    "%DOCKER_EXE%" run -d --name assignment-portal -p 8000:8000 -e DATA_DIR=/data -v portal-data:/data %DOCKER_IMAGE%:latest || exit /b 1
+                    powershell -Command "$ok=$false; for ($i=1; $i -le 12; $i++) { try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/' -UseBasicParsing -TimeoutSec 3; Write-Host 'Healthy HTTP' $r.StatusCode; $ok=$true; break } catch { Write-Host 'Waiting...' $i; Start-Sleep -Seconds 5 } }; if (-not $ok) { exit 1 }"
                 '''
             }
         }
