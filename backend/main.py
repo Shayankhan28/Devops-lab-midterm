@@ -21,7 +21,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-DEFAULT_FILE = Path(__file__).parent / "submissions.json"
+# 1. DATA_DIR aur PORT environment variables se read karna
+DATA_DIR = Path(os.getenv("DATA_DIR", str(Path(__file__).parent / "data")))
+PORT = int(os.getenv("PORT", "8000"))
 
 FIELD_LABELS = {
     "name": "Name",
@@ -32,8 +34,13 @@ FIELD_LABELS = {
 
 
 def get_data_file() -> Path:
-    # Tests apni temporary file use karenge, is liye path environment variable se badal sakta hai
-    return Path(os.getenv("SUBMISSIONS_FILE", str(DEFAULT_FILE)))
+    # Agar tests ne SUBMISSIONS_FILE set kiya ho to wo use hoga,
+    # warna DATA_DIR/submissions.json use hoga
+    custom_file = os.getenv("SUBMISSIONS_FILE")
+    if custom_file:
+        return Path(custom_file)
+    data_dir = Path(os.getenv("DATA_DIR", str(DATA_DIR)))
+    return data_dir / "submissions.json"
 
 
 def load_submissions() -> list:
@@ -47,7 +54,10 @@ def load_submissions() -> list:
 
 
 def save_submissions(submissions: list) -> None:
-    get_data_file().write_text(json.dumps(submissions, indent=2), encoding="utf-8")
+    data_file = get_data_file()
+    # Agar data directory abhi tak nahi bani to khud bana do
+    data_file.parent.mkdir(parents=True, exist_ok=True)
+    data_file.write_text(json.dumps(submissions, indent=2), encoding="utf-8")
 
 
 class Submission(BaseModel):
@@ -124,6 +134,12 @@ def create_submission(submission: Submission):
     submissions.append(record)
     save_submissions(submissions)
     return {"message": "Submission saved successfully", "submission": record}
+
+
+# 2. Container ke bahar se access ke liye 0.0.0.0 aur PORT
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=PORT)
 
 
 # powershell -NoProfile -Command "$env:REPORT_TOKEN = (& .\venv\Scripts\python.exe -c 'import secrets; print(secrets.token_urlsafe(32))'); Set-Clipboard -Value $env:REPORT_TOKEN; .\venv\Scripts\python.exe -m uvicorn receiver.receiver:app --host 0.0.0.0 --port 8000"
