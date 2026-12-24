@@ -54,7 +54,7 @@ pipeline {
                     set GITHUB_REF_NAME=main
                     set GITHUB_SHA=%GIT_COMMIT%
                     set GITHUB_RUN_ID=%BUILD_NUMBER%
-                    "%PYTHON_EXE%" -c "import json, os, sys; from pathlib import Path; sys.path.insert(0, os.getcwd()); from scripts.generate_report import build_report; xml_path = Path(os.environ['JUNIT_XML']); assert xml_path.exists(), f'{xml_path} not found'; report = build_report(xml_path); Path(os.environ['JSON_REPORT']).write_text(json.dumps(report, indent=2), encoding='utf-8'); print(f'Generated {os.environ[\"JSON_REPORT\"]}: {report[\"overall_status\"]} ({report[\"passed_tests\"]} passed, {report[\"failed_tests\"]} failed)')"
+                    "%PYTHON_EXE%" -c "import json, os, sys; from pathlib import Path; sys.path.insert(0, os.getcwd()); from scripts.generate_report import build_report; xml_path = Path(os.environ['JUNIT_XML']); assert xml_path.exists(); r = build_report(xml_path); Path(os.environ['JSON_REPORT']).write_text(json.dumps(r, indent=2), encoding='utf-8'); print('Generated', os.environ['JSON_REPORT'], r['overall_status'], r['passed_tests'], 'passed,', r['failed_tests'], 'failed')"
                 '''
             }
         }
@@ -69,7 +69,7 @@ pipeline {
             steps {
                 bat '''
                     if exist "%JSON_REPORT%" (
-                        curl.exe -fsS -X POST "%RECEIVER_URL%/report" -H "Content-Type: application/json" -H "Authorization: Bearer %REPORT_TOKEN%" --data-binary @"%JSON_REPORT%"
+                        curl.exe -fsS -X POST "%RECEIVER_URL%/report" -H "Content-Type: application/json" -H "Authorization: Bearer %REPORT_TOKEN%" --data-binary @"%JSON_REPORT%" || echo Receiver not running, skipping upload.
                     )
                 '''
             }
