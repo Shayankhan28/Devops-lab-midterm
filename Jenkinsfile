@@ -7,7 +7,7 @@ pipeline {
         JUNIT_XML    = 'junit-report.xml'
         JSON_REPORT  = 'test-report.json'
         PYTHON_EXE   = 'D:\\7th Semester\\Devops\\Lab\\Lab Mid\\Lab-mid-term\\venv\\Scripts\\python.exe'
-       DOCKER_EXE   = 'C:\\Users\\mshay\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
+        DOCKER_EXE   = 'C:\\Users\\mshay\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
         DOCKER_IMAGE = 'mshayankhan/assignment-portal'
     }
 
@@ -82,10 +82,10 @@ pipeline {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
                     bat '''
                         set SHORT_SHA=%GIT_COMMIT:~0,7%
-                        echo %DOCKER_PASS% | "%DOCKER_EXE%" login -u %DOCKER_USER% --password-stdin
-                        "%DOCKER_EXE%" build -t %DOCKER_IMAGE%:%SHORT_SHA% -t %DOCKER_IMAGE%:latest .
-                        "%DOCKER_EXE%" push %DOCKER_IMAGE%:%SHORT_SHA%
-                        "%DOCKER_EXE%" push %DOCKER_IMAGE%:latest
+                        echo %DOCKER_PASS%| "%DOCKER_EXE%" login -u "%DOCKER_USER%" --password-stdin || exit /b 1
+                        "%DOCKER_EXE%" build -t %DOCKER_IMAGE%:%SHORT_SHA% -t %DOCKER_IMAGE%:latest . || exit /b 1
+                        "%DOCKER_EXE%" push %DOCKER_IMAGE%:%SHORT_SHA% || exit /b 1
+                        "%DOCKER_EXE%" push %DOCKER_IMAGE%:latest || exit /b 1
                         "%DOCKER_EXE%" logout
                     '''
                 }
@@ -95,8 +95,9 @@ pipeline {
         stage('Deploy & Health Check') {
             steps {
                 bat '''
-                    "%DOCKER_EXE%" compose up -d --build
-                    "%PYTHON_EXE%" -c "import time, urllib.request, sys; url='http://127.0.0.1:8000/'; exec('for i in range(12):\n try:\n  r=urllib.request.urlopen(url, timeout=3)\n  print(\"Healthy HTTP\", r.status)\n  sys.exit(0)\n except Exception as e:\n  print(\"Waiting...\", i+1, e)\n  time.sleep(5)\nsys.exit(1)')"
+                    "%DOCKER_EXE%" rm -f assignment-portal >nul 2>&1 || exit /b 0
+                    "%DOCKER_EXE%" run -d --name assignment-portal -p 8000:8000 -e DATA_DIR=/data -v portal-data:/data --health-cmd="python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')\"" --health-interval=10s --health-timeout=5s --health-retries=5 --health-start-period=10s %DOCKER_IMAGE%:latest || exit /b 1
+                    powershell -Command "$ok=$false; for ($i=1; $i -le 12; $i++) { try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/' -UseBasicParsing -TimeoutSec 3; Write-Host 'Healthy HTTP' $r.StatusCode; $ok=$true; break } catch { Write-Host 'Waiting...' $i; Start-Sleep -Seconds 5 } }; if (-not $ok) { exit 1 }"
                 '''
             }
         }
