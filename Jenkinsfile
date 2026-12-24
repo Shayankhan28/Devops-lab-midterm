@@ -65,11 +65,11 @@ pipeline {
             }
         }
 
-        stage('Send Report') {
+       stage('Send Report') {
             steps {
                 bat '''
                     if exist "%JSON_REPORT%" (
-                        curl.exe -fsS -X POST "%RECEIVER_URL%/report" -H "Content-Type: application/json" -H "Authorization: Bearer %REPORT_TOKEN%" --data-binary @"%JSON_REPORT%" || echo Receiver not running, skipping upload.
+                        curl.exe -fsS -X POST "%RECEIVER_URL%/report" -H "Content-Type: application/json" -H "Authorization: Bearer %REPORT_TOKEN%" --data-binary @"%JSON_REPORT%" || (echo Receiver not running, skipping upload. & exit /b 0)
                     )
                 '''
             }
