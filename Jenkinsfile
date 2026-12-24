@@ -7,6 +7,7 @@ pipeline {
         JUNIT_XML    = 'junit-report.xml'
         JSON_REPORT  = 'test-report.json'
         PYTHON_EXE   = 'D:\\7th Semester\\Devops\\Lab\\Lab Mid\\Lab-mid-term\\venv\\Scripts\\python.exe'
+        DOCKER_IMAGE = 'mshayankhan/assignment-portal'
     }
 
     stages {
@@ -65,12 +66,36 @@ pipeline {
             }
         }
 
-       stage('Send Report') {
+        stage('Send Report') {
             steps {
                 bat '''
                     if exist "%JSON_REPORT%" (
                         curl.exe -fsS -X POST "%RECEIVER_URL%/report" -H "Content-Type: application/json" -H "Authorization: Bearer %REPORT_TOKEN%" --data-binary @"%JSON_REPORT%" || (echo Receiver not running, skipping upload. & exit /b 0)
                     )
+                '''
+            }
+        }
+
+        stage('Build & Push Image') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    bat '''
+                        set SHORT_SHA=%GIT_COMMIT:~0,7%
+                        echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin
+                        docker build -t %DOCKER_IMAGE%:%SHORT_SHA% -t %DOCKER_IMAGE%:latest .
+                        docker push %DOCKER_IMAGE%:%SHORT_SHA%
+                        docker push %DOCKER_IMAGE%:latest
+                        docker logout
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy & Health Check') {
+            steps {
+                bat '''
+                    docker compose up -d --build
+                    "%PYTHON_EXE%" -c "import time, urllib.request, sys; url='http://127.0.0.1:8000/'; exec('for i in range(12):\n try:\n  r=urllib.request.urlopen(url, timeout=3)\n  print(\"Healthy HTTP\", r.status)\n  sys.exit(0)\n except Exception as e:\n  print(\"Waiting...\", i+1, e)\n  time.sleep(5)\nsys.exit(1)')"
                 '''
             }
         }
