@@ -7,6 +7,7 @@ pipeline {
         JUNIT_XML    = 'junit-report.xml'
         JSON_REPORT  = 'test-report.json'
         PYTHON_EXE   = 'D:\\7th Semester\\Devops\\Lab\\Lab Mid\\Lab-mid-term\\venv\\Scripts\\python.exe'
+        DOCKER_EXE   = 'C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe'
         DOCKER_IMAGE = 'mshayankhan/assignment-portal'
     }
 
@@ -76,7 +77,7 @@ pipeline {
             }
         }
 
-       stage('Build & Push Image') {
+        stage('Build & Push Image') {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
                     bat '''
